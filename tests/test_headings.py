@@ -215,6 +215,30 @@ def test_ordered_list_item_with_paren_delimiter_is_not_treated_as_underline():
     assert headings == []
 
 
+def test_nine_digit_ordered_marker_is_still_a_list_item_not_an_underline():
+    # _LIST_ITEM_RE's ordered-marker group is "\d{1,9}", matching CommonMark's
+    # own 9-digit cap on ordered list markers. A 9-digit marker is the
+    # longest one still recognized, so it still blocks setext interpretation.
+    lines = ["Paragraph text", "123456789. item"]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == []
+
+
+def test_ten_digit_marker_exceeds_the_ordered_list_cap_and_becomes_paragraph_text():
+    # A 10-digit marker falls outside "\d{1,9}", so _LIST_ITEM_RE doesn't
+    # match it at all (per CommonMark, it's not a valid ordered list marker).
+    # The line is therefore ordinary paragraph-continuation text rather than
+    # a list item, so it doesn't block the paragraph from closing into a
+    # setext heading on the following underline.
+    lines = ["Paragraph text", "1234567890. item", "===="]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == [Heading(level=1, text="Paragraph text 1234567890. item", line=1)]
+
+
 def test_asterisk_list_item_is_not_treated_as_underline():
     # _LIST_ITEM_RE's unordered marker class is "[-*+]", not just "-"; only
     # the dash alternative was exercised above, leaving "*" untested despite
