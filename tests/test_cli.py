@@ -827,6 +827,24 @@ def test_config_with_duplicate_unknown_rule_id_lists_it_once_per_occurrence(tmp_
     assert "MDS99, MDS99" in captured.err
 
 
+def test_config_with_empty_string_rule_id_exits_two(tmp_path, capsys):
+    # "" passes load_enabled_rule_ids's type check (it's still a str), so
+    # it's _resolve_rules's unknown-id check that must catch it -- a
+    # distinct failure layer from the non-string-item case covered at the
+    # config.py unit level.
+    doc = tmp_path / "doc.md"
+    doc.write_text("# Title\n")
+    config = tmp_path / ".mdlintrc"
+    config.write_text(json.dumps({"enabled": ["MDS01", ""]}))
+
+    exit_code = main(["--config", str(config), str(doc)])
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert str(config) in captured.err
+    assert "unknown rule id(s)" in captured.err
+
+
 def test_config_rule_id_matching_is_case_sensitive(tmp_path, capsys):
     doc = tmp_path / "doc.md"
     doc.write_text("# Title\n")

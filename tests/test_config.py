@@ -103,6 +103,16 @@ def test_enabled_list_with_non_string_item_raises_config_error(tmp_path):
         load_enabled_rule_ids(config)
 
 
+def test_enabled_list_with_empty_string_item_passes_the_type_check(tmp_path):
+    # "" is still a str, so it satisfies load_enabled_rule_ids's own type
+    # check and is returned as-is; it's cli.py's _resolve_rules that must
+    # later reject it as an unknown rule id (see test_cli.py).
+    config = tmp_path / ".mdlintrc"
+    config.write_text(json.dumps({"enabled": ["MDS01", ""]}))
+
+    assert load_enabled_rule_ids(config) == ["MDS01", ""]
+
+
 def test_invalid_utf8_raises_config_error(tmp_path):
     config = tmp_path / ".mdlintrc"
     config.write_bytes(b"\xff\xfe\x00\x00bad")
