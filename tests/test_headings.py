@@ -403,6 +403,36 @@ def test_short_dash_run_with_nothing_above_becomes_paragraph_text():
     assert headings == [Heading(level=1, text="--", line=1)]
 
 
+def test_single_dash_underline_after_paragraph_forms_level_two_heading():
+    # When paragraph_start is not None, iter_headings applies no length
+    # check to a "-" run at all (unlike the paragraph_start-is-None elif
+    # branch, which requires 3+ to avoid misreading a thematic break). A
+    # single "-" right under a paragraph is therefore a valid setext H2 per
+    # CommonMark, but every existing level=2 test in this file uses "---"
+    # (3 dashes) — the length-1 case was never exercised, even though it
+    # also looks like it could be an empty, content-less list marker.
+    lines = ["Title", "-"]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == [Heading(level=2, text="Title", line=1)]
+
+
+def test_dash_marker_with_trailing_space_and_no_content_still_underlines():
+    # "- " (marker + trailing space, no item text) fails _LIST_ITEM_RE's
+    # trailing \S requirement, so it never reaches the list-item branch at
+    # all: _SETEXT_UNDERLINE_RE already matched and consumed it as a setext
+    # underline one check earlier. This contrasts with "- item"
+    # (test_list_item_after_paragraph_text_is_not_treated_as_underline),
+    # which has content and is therefore caught by the list-item branch
+    # instead — a different code path reaching a similar-looking line.
+    lines = ["Title", "- "]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == [Heading(level=2, text="Title", line=1)]
+
+
 def test_six_hashes_is_a_valid_h6():
     headings = list(iter_headings(["###### Deepest heading"]))
 
