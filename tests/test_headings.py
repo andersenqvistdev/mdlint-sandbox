@@ -403,6 +403,24 @@ def test_short_dash_run_with_nothing_above_becomes_paragraph_text():
     assert headings == [Heading(level=1, text="--", line=1)]
 
 
+def test_long_equals_run_with_nothing_above_becomes_reusable_paragraph_text():
+    # Unlike "-", which short-circuits to a no-op thematic break once its run
+    # reaches length 3+ (tested above via "---"), the elif's "-"-only check
+    # means a run of "=" characters has *no* length-based short-circuit at
+    # all: even a long run like "====" falls through to become paragraph
+    # text regardless of length. Existing "=" fallthrough tests
+    # (test_blockquote_line_is_not_treated_as_setext_paragraph_text and
+    # friends) only assert that no heading results overall — none show that
+    # the fallthrough text is genuine, reusable paragraph text that a
+    # following underline can turn into a heading, the way the "--"/"===="
+    # case above does for "-".
+    lines = ["====", "----"]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == [Heading(level=2, text="====", line=1)]
+
+
 def test_single_dash_underline_after_paragraph_forms_level_two_heading():
     # When paragraph_start is not None, iter_headings applies no length
     # check to a "-" run at all (unlike the paragraph_start-is-None elif
