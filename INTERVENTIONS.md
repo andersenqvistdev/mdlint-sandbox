@@ -459,3 +459,31 @@ All predate the run window and none required changing product code.
   `_stamp_goal_verified`, around line 3601) as its own dedicated task, not
   as a side effect of re-verifying G7 (or G2/G5/G6/G8) yet again. No product
   code changed for this task.
+- **The "already-satisfied brief" pattern recurred (at least) a 21st time
+  for G7 on `task-20261130224430-f28a11` (2026-11-30),** the same
+  four-feature goal string (`--fix`, `.mdlintrc`, `--format text|json`,
+  `--ignore`) minted repeatedly since 2026-09-13. Re-verified rather than
+  assumed: `git log -- src/mdlint/cli.py src/mdlint/config.py` still shows
+  no commits since ee6300e (2026-09-19, itself a prior recurrence of this
+  goal), `pytest tests/test_cli.py tests/test_config.py` 94/94 passing
+  (495/495 repo-wide; `PYTHONPATH=src` + the user-level pytest, since this
+  worktree's `.venv` again lacks pytest), `ruff check .` and
+  `ruff format --check .` clean. Read both files end-to-end again and tried
+  several fresh hypotheses, all already covered or not new behavior:
+  `--config ""` (empty string) raises `IsADirectoryError` reading `Path("")`
+  == `.`, but that's the same `OSError` branch in `load_enabled_rule_ids`
+  already locked in by `test_config_path_that_is_a_directory_exits_two`,
+  not a new code path; an `"enabled"` entry with leading/trailing whitespace
+  (e.g. `" MDS01"`) just fails the same unknown-rule-id check as the
+  existing case-sensitivity test, not a distinct branch; an unmatched `[` in
+  an `--ignore` glob returns `False` rather than raising, so there's nothing
+  to lock in. Found nothing genuinely new. This is now (at least) 21
+  consecutive cycles with zero core-feature gaps, re-confirming the
+  2026-11-17 root-cause finding: the worktree-local, gitignored
+  `goal_verification_state.json` structurally cannot receive a verified
+  stamp from a disposable queue-fill task worktree, so the admission gate
+  can never see this goal as COMPLETE no matter how exhaustively it's
+  re-verified. Per that finding's own recommendation, this was deliberately
+  **not** fixed from inside this one-shot task — the fix still belongs in
+  `.claude/hooks/company/goal_tracker.py` as its own dedicated task. No
+  product code changed for this task.
