@@ -487,3 +487,33 @@ All predate the run window and none required changing product code.
   **not** fixed from inside this one-shot task — the fix still belongs in
   `.claude/hooks/company/goal_tracker.py` as its own dedicated task. No
   product code changed for this task.
+- **The "already-satisfied brief" pattern recurred (at least) a 22nd time
+  for G7 on `task-20261201045445-e2b4a4` (2026-12-01),** the same
+  four-feature goal string (`--fix`, `.mdlintrc`, `--format text|json`,
+  `--ignore`) minted repeatedly since 2026-09-13. Re-verified rather than
+  assumed: `git log -- src/mdlint/cli.py src/mdlint/config.py` still shows
+  no commits since ee6300e (2026-09-19, itself a prior recurrence of this
+  goal), `pytest tests/test_cli.py tests/test_config.py` 94/94 passing
+  (495/495 repo-wide; `PYTHONPATH=src` + the user-level pytest, since this
+  worktree's `.venv` again lacks pytest), `ruff check .` and
+  `ruff format --check .` clean. Read both files end-to-end again and tried
+  several fresh hypotheses, all already covered or not new behavior: a
+  dangling `--config` symlink (`Path.read_text` raises `FileNotFoundError`
+  on the broken symlink, hitting the exact same "config file missing"
+  branch as the already-tested nonexistent-path case — not a distinct code
+  path); a config file that is an unwritable-but-unwritten write-failure
+  during `--fix` combined with pre-existing violations (already covered by
+  `test_fix_continues_past_an_unwritable_file`, which already asserts
+  violations from the original content are still reported alongside the
+  write-error); `--ignore` patterns with an unmatched `[` (returns `False`
+  from `Path.match`, nothing to raise or lock in). Found nothing genuinely
+  new. This is now (at least) 22 consecutive cycles with zero core-feature
+  gaps, re-confirming the 2026-11-17 root-cause finding: the worktree-local,
+  gitignored `goal_verification_state.json` structurally cannot receive a
+  verified stamp from a disposable queue-fill task worktree, so the
+  admission gate can never see this goal as COMPLETE no matter how
+  exhaustively it's re-verified. Per that finding's own recommendation,
+  this was deliberately **not** fixed from inside this one-shot task — the
+  fix still belongs in `.claude/hooks/company/goal_tracker.py` as its own
+  dedicated task, now overdue after 22 cycles of the same zero-diff result.
+  No product code changed for this task.
