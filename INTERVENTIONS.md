@@ -553,3 +553,32 @@ All predate the run window and none required changing product code.
   `.claude/hooks/company/goal_tracker.py` as its own dedicated task, now
   overdue after 23 cycles of the same zero-diff result. No product code
   changed for this task.
+- **The "already-satisfied brief" pattern recurred (at least) a 24th time
+  for G7 on `task-20261201171937-5616f8` (2026-12-01).** Re-verified rather
+  than assumed: `git log -- src/mdlint/cli.py src/mdlint/config.py` still
+  shows no commits since ee6300e (2026-09-19), `pytest tests/test_cli.py
+  tests/test_config.py` 94/94 passing (496/496 repo-wide; `PYTHONPATH=src`
+  + the user-level pytest, since this worktree's `.venv` again lacks
+  pytest), `ruff check .` and `ruff format --check .` clean. Read both
+  files end-to-end again and tried fresh hypotheses: a config `"enabled"`
+  list entry that is a JSON boolean or `null` (both fail the existing
+  `isinstance(item, str)` check the same way the already-tested non-string
+  int item does — not a distinct code path); an `"enabled"` value that is a
+  JSON object instead of a list (hits the same `not isinstance(enabled,
+  list)` branch as the already-tested non-list cases); and whether
+  `build_parser()`'s `--ignore` `action="append", default=[]` mutates its
+  shared default list across repeated `parse_args()` calls in one process
+  (verified by hand: modern argparse's `_AppendAction` copies the default
+  before appending, so it does not — and `main()` calls `build_parser()`
+  fresh each invocation anyway, so this was never reachable even if it had
+  mutated). Found nothing genuinely new. This is now (at least) 24
+  consecutive cycles with zero core-feature gaps, re-confirming the
+  2026-11-17 root-cause finding: the worktree-local, gitignored
+  `goal_verification_state.json` structurally cannot receive a verified
+  stamp from a disposable queue-fill task worktree, so the admission gate
+  can never see this goal as COMPLETE no matter how exhaustively it's
+  re-verified. Per that finding's own recommendation, this was deliberately
+  **not** fixed from inside this one-shot task — the fix still belongs in
+  `.claude/hooks/company/goal_tracker.py` as its own dedicated task, now
+  overdue after 24 cycles of the same zero-diff result. No product code
+  changed for this task.
