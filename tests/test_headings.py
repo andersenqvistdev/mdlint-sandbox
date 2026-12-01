@@ -482,6 +482,17 @@ def test_trailing_hash_with_preceding_space_is_still_stripped():
     assert headings == [Heading(level=2, text="C", line=1)]
 
 
+def test_trailing_hash_with_preceding_tab_is_still_stripped():
+    # _TRAILING_HASHES_RE's separator is "\s" (any whitespace), not
+    # specifically a space — same CommonMark "whitespace" definition already
+    # exercised for _ATX_RE's own separator (test_tab_after_hashes_is_a_valid_separator),
+    # but this is a *different* regex/site: the closing-sequence separator,
+    # not the opening one. Only the space case was ever tested here.
+    headings = list(iter_headings(["## Title\t##"]))
+
+    assert headings == [Heading(level=2, text="Title", line=1)]
+
+
 def test_closing_sequence_with_no_leading_title_text_yields_empty_heading():
     # CommonMark spec example: "### ###" is a valid H3 with *empty* content —
     # the entire line after the opening hashes is itself a closing sequence,
