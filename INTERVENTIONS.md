@@ -517,3 +517,39 @@ All predate the run window and none required changing product code.
   fix still belongs in `.claude/hooks/company/goal_tracker.py` as its own
   dedicated task, now overdue after 22 cycles of the same zero-diff result.
   No product code changed for this task.
+- **The "already-satisfied brief" pattern recurred (at least) a 23rd time
+  for G7 on `task-20261201110415-76b7f5` (2026-12-01),** the same
+  four-feature goal string (`--fix`, `.mdlintrc`, `--format text|json`,
+  `--ignore`) minted repeatedly since 2026-09-13. Re-verified rather than
+  assumed: `git log -- src/mdlint/cli.py src/mdlint/config.py` still shows
+  no commits since ee6300e (2026-09-19, itself a prior recurrence of this
+  goal), `pytest tests/test_cli.py tests/test_config.py` 94/94 passing
+  (495/495 repo-wide; `PYTHONPATH=src` + the user-level pytest, since this
+  worktree's `.venv` again lacks pytest), `ruff check .` and
+  `ruff format --check .` clean. Read both files end-to-end again and tried
+  several fresh hypotheses, all already covered or not a distinct code
+  path: a config file with a mistyped top-level key (e.g. `{"enable": [...]}`
+  instead of `{"enabled": [...]}`) silently falls back to running every
+  rule, but that's the exact same `data.get("enabled") is None` branch
+  already locked in by `test_object_without_enabled_key_returns_none` for
+  `{}` — not behaviorally distinct just because unrelated sibling keys are
+  present; a directory-as-file-argument case (already covered by
+  `test_directory_passed_as_file_exits_two_with_stderr_message`); an
+  invalid-UTF-8 *file argument*, as opposed to invalid-UTF-8 *config*
+  (already covered by `test_invalid_utf8_file_exits_two_with_stderr_message`
+  / `test_invalid_utf8_file_is_reported_in_json_errors`); the
+  config-error-vs-ignore-error priority ordering (already covered by
+  `test_invalid_config_error_takes_priority_over_invalid_ignore_pattern`);
+  `--fix` with an empty `"enabled"` list (already covered by
+  `test_fix_with_empty_enabled_list_leaves_the_file_untouched`). Found
+  nothing genuinely new. This is now (at least) 23 consecutive cycles with
+  zero core-feature gaps, re-confirming the 2026-11-17 root-cause finding:
+  the worktree-local, gitignored `goal_verification_state.json`
+  structurally cannot receive a verified stamp from a disposable queue-fill
+  task worktree, so the admission gate can never see this goal as COMPLETE
+  no matter how exhaustively it's re-verified. Per that finding's own
+  recommendation, this was deliberately **not** fixed from inside this
+  one-shot task — the fix still belongs in
+  `.claude/hooks/company/goal_tracker.py` as its own dedicated task, now
+  overdue after 23 cycles of the same zero-diff result. No product code
+  changed for this task.
