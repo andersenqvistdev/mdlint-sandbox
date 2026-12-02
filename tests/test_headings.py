@@ -502,6 +502,24 @@ def test_closing_sequence_with_no_leading_title_text_yields_empty_heading():
     assert headings == [Heading(level=3, text="", line=1)]
 
 
+def test_tab_indented_underline_is_not_recognized_and_becomes_paragraph_text():
+    # _SETEXT_UNDERLINE_RE's leading-indentation group is " {0,3}" — literal
+    # spaces only, unlike _INDENTED_CODE_RE's "(?: {4,}|\\t)" which treats a
+    # tab as equivalent to 4+ spaces. 1-3 *space*-indented underlines are
+    # already recognized (test_setext_underline_with_up_to_three_leading_spaces_is_recognized),
+    # but a *tab*-indented underline line was never exercised. Because
+    # paragraph_start is not None here, the indented-code branch's guard
+    # (`paragraph_start is None`) also doesn't fire, so the line falls all
+    # the way through to ordinary paragraph-continuation text instead of
+    # forming a heading — a distinct outcome from both the recognized-
+    # underline case and the indented-code-block case.
+    lines = ["Title", "\t====", "----"]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == [Heading(level=2, text="Title ====", line=1)]
+
+
 def test_front_matter_delimiter_must_be_the_literal_first_line():
     # A "---" preceded by a blank line doesn't qualify as front matter
     # (Jekyll/Hugo require it to open the file), so its "---" lines are
