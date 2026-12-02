@@ -533,3 +533,33 @@ def test_front_matter_delimiter_must_be_the_literal_first_line():
         Heading(level=2, text="title: Example", line=3),
         Heading(level=1, text="Title", line=5),
     ]
+
+
+def test_tab_indented_list_marker_is_not_recognized_as_a_list_item():
+    # _LIST_ITEM_RE's leading-indentation group is " {0,3}" — literal spaces
+    # only, like _SETEXT_UNDERLINE_RE but unlike _INDENTED_CODE_RE's
+    # "(?: {4,}|\\t)". A tab-indented line shaped like a list item ("\t- item")
+    # therefore never matches _LIST_ITEM_RE at all: with no paragraph open it
+    # instead matches the indented-code-block branch (tab reaches the same
+    # threshold as four spaces) and is swallowed as a new code block, so a
+    # trailing "====" has nothing to attach to.
+    lines = ["\t- item", "===="]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == []
+
+
+def test_tab_indented_list_marker_continuing_a_paragraph_still_forms_a_heading():
+    # Same regex asymmetry as above, but with a paragraph already open: the
+    # indented-code branch's guard (`paragraph_start is None`) doesn't fire,
+    # and the line still fails to match _LIST_ITEM_RE (tab isn't consumed by
+    # its " {0,3}" group), so it falls all the way through to an ordinary
+    # lazy-continuation line of the open paragraph — distinct from both a
+    # real list item (which would reset the paragraph) and a real indented
+    # code block (which can't interrupt-and-become a paragraph).
+    lines = ["Title", "\t- item", "===="]
+
+    headings = list(iter_headings(lines))
+
+    assert headings == [Heading(level=1, text="Title - item", line=1)]
