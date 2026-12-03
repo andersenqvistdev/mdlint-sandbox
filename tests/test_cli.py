@@ -981,6 +981,26 @@ def test_dash_prefixed_filename_after_separator_is_accepted(tmp_path, capsys, mo
     assert captured.out == ""
 
 
+def test_file_after_a_flag_is_rejected_as_unrecognized_argument(tmp_path, capsys):
+    # "files" is nargs="+", which only greedily consumes a *contiguous* run
+    # of positional tokens. Once "--ignore x.md" has been consumed as the
+    # option, a further filename doesn't get picked up as a second "files"
+    # value -- argparse treats it as a stray extra argument instead, before
+    # mdlint's own logic ever runs. Surfaces as the same exit code 2
+    # contract as every other invalid-invocation case.
+    first = tmp_path / "file1.md"
+    first.write_text("# Title\n")
+    second = tmp_path / "file2.md"
+    second.write_text("# Title\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        main([str(first), "--ignore", "x.md", str(second)])
+
+    captured = capsys.readouterr()
+    assert excinfo.value.code == 2
+    assert "unrecognized arguments" in captured.err
+
+
 def test_invalid_format_choice_exits_two(tmp_path, capsys):
     doc = tmp_path / "doc.md"
     doc.write_text("# Title\n")
