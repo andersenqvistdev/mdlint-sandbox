@@ -610,3 +610,41 @@ All predate the run window and none required changing product code.
   `.claude/hooks/company/goal_tracker.py` as its own dedicated task, now
   overdue after 25 cycles of the same zero-diff result. No product code
   changed for this task.
+- **The "already-satisfied brief" pattern recurred (at least) a 27th time
+  for G7 on `task-20261204185914-42a760` (2026-12-04), immediately
+  following the 26th round's trailing-slash `--ignore` finding.**
+  Re-verified rather than assumed: `git log --stat -- src/mdlint/cli.py
+  src/mdlint/config.py` still shows no commits since ee6300e
+  (2026-09-19); `pytest tests/test_cli.py tests/test_config.py` 96/96
+  passing (501/501 repo-wide, up from 496); `ruff check .` and
+  `ruff format --check .` clean (72 files); `--cov=mdlint --cov-branch`
+  shows `cli.py` and `config.py` both at 100% line and branch coverage
+  (only `md_t02_ordered_list_sequential.py`, outside this goal's scope,
+  has one uncovered branch). Read both files end-to-end again and tried
+  fresh hypotheses: an `"enabled"` list containing a non-string item
+  alongside valid ones (already covered by
+  `test_enabled_list_with_non_string_item_raises_config_error` in
+  `test_config.py`); a `"**/"` (recursive-glob-plus-trailing-slash)
+  `--ignore` pattern, which also matches a flat top-level file — this is
+  the same "empty trailing component matches trivially" mechanism the
+  26th round's `test_ignore_trailing_slash_pattern_matches_flat_files_too`
+  already documents for plain `"*/"`, exercising the identical
+  `path.match(pattern)` line with no new branch, so rejected as low-value;
+  and a combined-rule-fix scenario where a file of only blank lines might
+  collapse all the way to an empty 0-byte file via MDW04's fix — traced
+  through `engine.apply_fixes`'s rule ordering and confirmed MDW03 (no
+  consecutive blank lines) always runs before MDW04 and collapses any
+  blank run to one line + the EOF marker first, so MDW04 never actually
+  sees input that would reduce it to `""` in the real combined pipeline;
+  this is a rules-level question anyway, outside G7's CLI/config surface.
+  Found nothing genuinely new. This is now (at least) 27 consecutive
+  cycles with only one of the last two finding anything, re-confirming
+  the 2026-11-17 root-cause finding: the worktree-local, gitignored
+  `goal_verification_state.json` structurally cannot receive a verified
+  stamp from a disposable queue-fill task worktree, so the admission gate
+  can never see this goal as COMPLETE no matter how exhaustively it's
+  re-verified. Per that finding's own recommendation, this was
+  deliberately **not** fixed from inside this one-shot task — the fix
+  still belongs in `.claude/hooks/company/goal_tracker.py` as its own
+  dedicated task, now overdue after 27 cycles of the same zero-diff
+  result. No product code changed for this task.
