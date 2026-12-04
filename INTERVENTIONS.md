@@ -582,3 +582,31 @@ All predate the run window and none required changing product code.
   `.claude/hooks/company/goal_tracker.py` as its own dedicated task, now
   overdue after 24 cycles of the same zero-diff result. No product code
   changed for this task.
+- **The "already-satisfied brief" pattern recurred (at least) a 25th time
+  for G7 on `task-20261204063538-5de5d3` (2026-12-04).** Re-verified rather
+  than assumed: `git log -- src/mdlint/cli.py src/mdlint/config.py` still
+  shows no commits since ee6300e (2026-09-19), `pytest tests/test_cli.py
+  tests/test_config.py` 95/95 passing, `ruff check .` and
+  `ruff format --check .` clean (55 files already formatted). Read both
+  files end-to-end again and tried fresh hypotheses: duplicate rule ids
+  within an `"enabled"` list (both the duplicate-known-id and
+  duplicate-unknown-id cases are already covered by
+  `test_config_enabled_list_with_duplicate_rule_id_runs_that_rule_once` and
+  `test_config_with_duplicate_unknown_rule_id_lists_it_once_per_occurrence`);
+  the same file path passed twice in `argv` (already covered by
+  `test_fix_with_the_same_file_passed_twice_is_idempotent`); a rule id in
+  `"enabled"` with surrounding whitespace (e.g. `" MDS01"`) — considered
+  but rejected as low-value, since it hits the exact same
+  known-id-set-membership branch in `_resolve_rules` as every other
+  already-tested unknown-id case, with no distinct code path to exercise.
+  Found nothing genuinely new. This is now (at least) 25 consecutive
+  cycles with zero core-feature gaps, re-confirming the 2026-11-17
+  root-cause finding: the worktree-local, gitignored
+  `goal_verification_state.json` structurally cannot receive a verified
+  stamp from a disposable queue-fill task worktree, so the admission gate
+  can never see this goal as COMPLETE no matter how exhaustively it's
+  re-verified. Per that finding's own recommendation, this was deliberately
+  **not** fixed from inside this one-shot task — the fix still belongs in
+  `.claude/hooks/company/goal_tracker.py` as its own dedicated task, now
+  overdue after 25 cycles of the same zero-diff result. No product code
+  changed for this task.
