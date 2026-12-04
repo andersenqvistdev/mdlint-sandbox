@@ -555,6 +555,23 @@ def test_ignore_bare_double_star_matches_every_file_regardless_of_depth(tmp_path
     assert captured.out == ""
 
 
+def test_ignore_trailing_slash_pattern_matches_flat_files_too(tmp_path, capsys):
+    flat = tmp_path / "doc.md"
+    flat.write_text("Not a heading\n")
+
+    # A trailing-slash pattern like "*/" looks like it should mean "any file
+    # one directory deep", mirroring shell-glob intuition. But PurePath.match
+    # splits on "/", so "*/" has two components ("*" and ""), and the empty
+    # trailing component matches trivially against a path with no directory
+    # part at all. The result: a flat top-level file with zero path
+    # separators is ignored too, not just files actually inside a directory.
+    exit_code = main(["--ignore", "*/", str(flat)])
+
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert captured.out == ""
+
+
 def test_ignore_with_empty_pattern_exits_two_instead_of_crashing(tmp_path, capsys):
     doc = tmp_path / "doc.md"
     doc.write_text("# Title\n")
